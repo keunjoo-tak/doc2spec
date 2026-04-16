@@ -1,0 +1,25 @@
+Return a JSON object only.
+
+Use this exact schema:
+{
+  "results": [
+    {
+      "field_code": "STRING",
+      "serial_number": "STRING",
+      "field_name": "STRING",
+      "category": "STRING",
+      "classification_code": "STRING",
+      "classification_value_code": "STRING",
+      "product_key": "STRING",
+      "extracted_value": "STRING",
+      "normalized_value": "STRING",
+      "unit": "STRING",
+      "evidence_text": "STRING",
+      "source_title": "STRING",
+      "source_page": "STRING",
+      "source_document_type": "STRING",
+      "confidence_score": 0.0,
+      "review_status": "pending"
+    }
+  ]
+}

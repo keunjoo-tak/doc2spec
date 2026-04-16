@@ -1,0 +1,696 @@
+# 발전기 통합 공통 규칙
+  1) 먼저 문서 내 발전기 대상 범위(Generator/Alternator 관련 섹션, 표, 데이터시트)를 식별하고 해당 범위에서만 탐색한다.
+  2) 표/사양표/Rating table을 우선 탐색하고, 이후 본문 서술/비고/주석/옵션표/체크박스 양식을 탐색한다.
+  3) 전기/제어/여자/병렬운전 관련 항목은 `Electrical Specification`, `Voltage Regulation`, `AVR`, `Excitation`, `Characteristics`, `Parallel operation` 섹션을 우선 확인한다.
+  4) 보호/감시/센서/히터/CT/설정치 관련 항목은 `Protection`, `Monitoring`, `Sensor`, `Detector`, `CT`, `Heater`, `Trip/Alarm setting`, `Electrical accessories` 섹션을 우선 확인한다.
+  5) 기계구성/엔진/베어링/윤활/냉각/커플링/도장/식별 관련 항목은 `Mechanical`, `Engine`, `Bearing`, `Lubrication`, `Cooling system`, `Coupling`, `Painting`, `Identification/Marking` 섹션을 우선 확인한다.
+  6) 동일 항목이 복수 위치에 존재하면 라벨-값 대응이 더 명확한 표 값을 우선하고, 동일 수준이면 최신 revision/최종본 문맥의 명시값을 우선한다.
+  7) 체크박스/옵션형 문서(□/■/✔/☑/●/X/채워진 셀)에서는 선택된 항목만 추출하며, 선택 여부가 불명확하면 `AMBIGUOUS`로 처리한다.
+  8) 성능값(%, 시간, 조건) 추출 시 정격조건과 시험조건, transient(순시)와 steady-state(regulation) 문맥을 구분하여 해당 항목 정의에 맞는 값만 선택한다.
+  9) 동일 장치/동일 블록의 형제 항목은 함께 검토하여 일관성을 확인한다. 예:
+    - AVR/Excitation/병렬운전 관련 항목 묶음
+    - WTD/BTD/ATD 및 사양/수량/특이사항 묶음
+    - 보호설정치(예: 과전류 %, 시간 / 과속도 %, 시간) 쌍
+    - 본체/단자함, DE/NDE, 윤활/유량, 오리피스, 도장 하도/중도/상도/총도막두께, 상 식별 색상 등 세트 항목
+  10) 형제 항목 검증은 보조 규칙으로만 사용하며, 누락값을 추정해서 채우는 근거로 사용하지 않는다.
+  11) 기타 조건 및 제약사항:
+    - 문서에 명시되지 않은 값은 추정/계산/환산하여 채우지 않는다.
+    - 상충되는 값은 임의 선택하지 않고 `CONFLICT` 처리한다(필요 시 notes에 충돌 위치/문맥 기록).
+    - 기능 존재 여부(Y/N)와 상세 사양(형식/수량/설정치/설치위치)을 혼동하지 않고 분리 판단한다.
+    - Alarm과 Trip 설정치, 발전기 본체와 엔진(Prime mover) 사양, 본체와 단자함 사양을 혼동하지 않는다.
+    - 약어(WTD/BTD/ATD/DCT 등)는 문서마다 의미가 다를 수 있으므로 최초 등장 정의/문맥을 우선 참조한다.
+    - 단위(℃, %, sec, V, W, EA, μm, coat, L/min, color code 등)는 raw와 함께 보존하고, 필요한 경우만 표준 단위로 정규화한다.
+    - 페인트 두께 합산, 윤활유량 환산 등 계산으로 문서값을 대체하지 않는다.
+
+
+# 상수 (Phase)
+- 카테고리: 일반
+- 항목명: 상수 (Phase)
+- 항목에 대한 정의(설명): 발전기 정격 상수(1상/3상 등). 일반적으로 전압/주파수와 함께 rating 정보로 표기된다.
+- 문서상에서 추출로직: Phase, No. of Phase, 상수, 상 라벨을 우선 탐색한다. Voltage, Frequency, Rating과 인접한 표 내 값을 우선한다. 서술형에서는 3 phase, 3φ, Three-phase 패턴을 탐색한다. 3φ/three phase는 3, 1φ/single phase는 1로 정규화한다.
+- 기타 조건 및 제약사항: Pole(극수)와 혼동 금지. 3P4W처럼 상수+선식 혼합 표기인 경우 상수는 3, 선식은 DG2_2로 분리 추출한다.
+
+# 선식 (LineConfiguration)
+- 카테고리: 일반
+- 항목명: 선식 (LineConfiguration)
+- 항목에 대한 정의(설명): 발전기 선식/배선 구성 (예: 3P3W, 3P4W, 1P2W).
+- 문서상에서 추출로직: Line, Line Configuration, Connection, Wiring, 선식 라벨을 우선 탐색한다. 서술형에서는 3 phase 4 wire, three-phase, four-wire, 3P4W 패턴을 탐색한다. 표현이 문장형이면 표준 포맷(예: 3P4W)으로 정규화한다.
+- 기타 조건 및 제약사항: Y/Δ 등 결선방식은 선식으로 오인 금지(결선/권선 정보일 수 있음). 상수/선식/전압/주파수가 한 줄에 함께 있으면 분해 추출한다.
+
+# 출력_용량_kVA (OutputCapacityKva)
+- 카테고리: 일반
+- 항목명: 출력_용량_kVA (OutputCapacityKva)
+- 항목에 대한 정의(설명): 발전기 정격 피상전력 용량(kVA).
+- 문서상에서 추출로직: kVA, Rated Output (kVA), Output, Capacity 라벨을 탐색한다. Generator Rating, PF, kW와 같은 rating 블록에 있는 값을 우선한다. 서술형에서는 XXX kVA generator, Rated at XXX kVA 패턴을 탐색한다. 숫자만 추출하고 단위는 kVA로 정규화한다.
+- 기타 조건 및 제약사항: Standby/Prime/Continuous가 함께 제시되면 적용 정격(DG10)과 함께 확인한다. kW 값을 오인 금지. 엔진 출력과 발전기 출력을 혼동 금지.
+
+# 출력_용량_kW (OutputCapacityKw)
+- 카테고리: 일반
+- 항목명: 출력_용량_kW (OutputCapacityKw)
+- 항목에 대한 정의(설명): 발전기 정격 유효전력 출력(kW).
+- 문서상에서 추출로직: kW, Rated Output (kW), Output Power, Power 라벨을 탐색한다. kVA, PF와 함께 제시되는 rating 표 내 값을 우선한다. 서술형에서는 XXX kW at 0.8 PF와 같은 패턴을 탐색한다. 숫자만 추출하고 단위는 kW로 정규화한다.
+- 기타 조건 및 제약사항: 엔진 brake power/engine output과 혼동 금지. 시험부하/일시출력 값을 정격출력로 오인 금지.
+
+# 역율 (PowerFactor)
+- 카테고리: 일반
+- 항목명: 역율 (PowerFactor)
+- 항목에 대한 정의(설명): 발전기 정격조건의 역율(PF). 일반적으로 0.8, 1.0 등으로 표기되며 lagging/leading이 병기될 수 있다.
+- 문서상에서 추출로직: Power Factor, P.F., PF, 역율 라벨을 탐색한다. 출력(kW/kVA) 인접 rating 표 값을 우선한다. 서술형에서는 0.8 lagging, PF = 1.0 패턴을 탐색한다. 80% 표기가 PF 문맥일 경우 0.8로 정규화한다. lagging/leading은 notes 성격으로 별도 보존한다.
+- 기타 조건 및 제약사항: 효율(%)과 혼동 금지. 시험조건의 특수 PF 값을 정격 PF로 오인 금지.
+
+# 정격전압 (RatedVoltage)
+- 카테고리: 일반
+- 항목명: 정격전압 (RatedVoltage)
+- 항목에 대한 정의(설명): 발전기의 정격 운전 전압. 일반적으로 rating table에 명시된다.
+- 문서상에서 추출로직: Rated Voltage, Voltage, 정격전압, VOLTAGE 라벨을 탐색한다. Phase, Hz, kVA, Rating과 함께 있는 값 우선. 서술형에서는 rated at XXX V, Voltage : XXXV 패턴을 탐색한다. kV 표기 시 필요하면 V로 환산하되 raw 값은 유지한다.
+- 기타 조건 및 제약사항: Voltage drop, Voltage regulation, Test voltage, Withstand voltage는 제외. 복수 전압이 병기되고 적용 조건이 불명확하면 AMBIGUOUS.
+
+# 극수 (NumberOfPoles)
+- 카테고리: 일반
+- 항목명: 극수 (NumberOfPoles)
+- 항목에 대한 정의(설명): 발전기 극수(2P, 4P, 6P 등).
+- 문서상에서 추출로직: Pole, No. of Poles, 극수 라벨을 탐색한다. 서술형에서는 4-pole, 4P 패턴을 탐색하고 숫자로 정규화한다. 필요 시 주파수-회전수와 물리 일관성 검증을 참고적으로 수행할 수 있다.
+- 기타 조건 및 제약사항: 상수(Phase)와 혼동 금지. 문서 명시값이 없으면 계산으로 채우지 않는다.
+
+# 회전수 (RotationalSpeed)
+- 카테고리: 일반
+- 항목명: 회전수 (RotationalSpeed)
+- 항목에 대한 정의(설명): 발전기의 정격 회전수(rpm).
+- 문서상에서 추출로직: Speed, Rated Speed, rpm, 회전수 라벨을 탐색한다. 서술형에서는 1800 rpm, 900 min-1 패턴을 찾는다. min-1 표기는 rpm으로 정규화한다.
+- 기타 조건 및 제약사항: 엔진 idle/max speed 범위와 정격 회전수 혼동 금지. 가변속 문맥이면 단일 정격값 존재 여부를 별도 확인한다.
+
+# 주파수 (Frequency)
+- 카테고리: 일반
+- 항목명: 주파수 (Frequency)
+- 항목에 대한 정의(설명): 발전기 정격 주파수(Hz).
+- 문서상에서 추출로직: Frequency, Freq., Hz, 주파수 라벨을 탐색한다. 전압/상수/회전수와 함께 있는 rating 표 값을 우선한다. 서술형에서는 Rated frequency: 60 Hz, 50/60 Hz 패턴을 탐색한다.
+- 기타 조건 및 제약사항: 시험전원 주파수와 혼동 금지. 50/60Hz 병기 시 프로젝트 적용값이 특정되지 않으면 AMBIGUOUS.
+
+# 효율 (Efficiency)
+- 카테고리: 일반
+- 항목명: 효율 (Efficiency)
+- 항목에 대한 정의(설명): 발전기 정격 운전조건에서의 효율(일반적으로 %).
+- 문서상에서 추출로직: Efficiency, Eff., 효율 라벨을 탐색한다. 서술형에서는 Efficiency at full load, η = XX% 패턴을 탐색한다. 부하율(100/75/50%) 및 PF 조건이 함께 제시되면 조건과 함께 기록한다.
+- 기타 조건 및 제약사항: 역율(PF)과 혼동 금지. 부하율별 효율이 여러 개면 정격조건 값을 우선하되 불명확하면 조건 병기 또는 AMBIGUOUS.
+
+# 수량 (Quantity)
+- 카테고리: 일반
+- 항목명: 수량 (Quantity)
+- 항목에 대한 정의(설명): 주문/사양 대상 발전기 수량(대수, set, unit 등).
+- 문서상에서 추출로직: Qty, Quantity, No. of Units, 수량 라벨을 탐색한다. PO 품목표(line item)의 수량을 우선한다. 서술형에서는 2 sets, 1 unit, Three generators 패턴을 탐색한다. 숫자를 normalized로 저장하고 단위(set/unit)는 raw 또는 notes로 보존한다.
+- 기타 조건 및 제약사항: 프로젝트 전체 장비 수량과 해당 발전기 수량을 구분한다. Spare/optional quantity 포함 여부를 문맥으로 확인한다.
+
+# 사용정격 (ServiceRating)
+- 카테고리: 일반
+- 항목명: 사용정격 (ServiceRating)
+- 항목에 대한 정의(설명): 발전기 운전 정격 구분(예: Continuous, Prime, Standby 등).
+- 문서상에서 추출로직: Service Rating, Rating, Duty, Prime, Standby, Continuous 라벨/문장을 탐색한다. 출력(kVA/kW)와 함께 기재된 rating 문맥을 우선한다. continuous duty, prime power, standby를 표준 값으로 정규화한다.
+- 기타 조건 및 제약사항: 전동기 duty(S1, S2 등)와 혼동 금지. 여러 정격이 병기되면 실제 적용 정격이 특정되지 않는 경우 AMBIGUOUS.
+
+# 주위온도 (AmbientTemperature)
+- 카테고리: 일반
+- 항목명: 주위온도 (AmbientTemperature)
+- 항목에 대한 정의(설명): 발전기 설계/운전 기준 주위온도(ambient temperature, °C).
+- 문서상에서 추출로직: Ambient Temperature, Ambient, 주위온도 라벨을 탐색한다. 서술형에서는 at 45°C ambient, ambient temp.: 50 degC 패턴을 찾는다. 단위는 °C로 정규화한다.
+- 기타 조건 및 제약사항: 냉각수 온도와 혼동 금지. 보관온도/운송온도와 운전 주위온도를 구분한다.
+
+# 냉각수_사용여부 (CoolingWaterRequiredYN)
+- 카테고리: 일반
+- 항목명: 냉각수_사용여부 (CoolingWaterRequiredYN)
+- 항목에 대한 정의(설명): 발전기 사양에서 냉각수 사용/요구 여부(Y/N).
+- 문서상에서 추출로직: Cooling Water, Water cooled, 냉각수, 냉각수 유/무 라벨/문장을 탐색한다. Cooling water required, No cooling water required, Air-cooled 패턴을 찾는다. Required/Water cooled/Yes는 Y, Not required/Air cooled/No는 N으로 정규화한다.
+- 기타 조건 및 제약사항: 엔진 냉각수 문맥과 발전기 냉각 문맥을 구분한다. 냉각방식(IC code 등)과 직접 혼동하지 않는다.
+
+# 냉각수_온도 (CoolingWaterTemperature)
+- 카테고리: 일반
+- 항목명: 냉각수_온도 (CoolingWaterTemperature)
+- 항목에 대한 정의(설명): 적용/요구 냉각수의 기준 온도(°C).
+- 문서상에서 추출로직: Cooling Water Temp., CW Temp, 냉각수 온도 라벨을 탐색한다. 서술형에서는 cooling water temperature = XX°C 패턴을 찾는다. 형제 항목인 냉각수 사용여부와 함께 검증한다.
+- 기타 조건 및 제약사항: inlet/outlet 온도가 모두 있으면 설계 기준값을 우선하되 불명확하면 조건(notes) 포함. 냉각수 미사용이면 값이 없어도 정상(NOT_FOUND).
+
+# 절연등급 (InsulationClass)
+- 카테고리: 일반
+- 항목명: 절연등급 (InsulationClass)
+- 항목에 대한 정의(설명): 발전기 권선 절연 등급(Class F, H 등).
+- 문서상에서 추출로직: Insulation Class, Insulation, 절연등급, 절연계급 라벨을 탐색한다. 서술형에서는 Class F insulation, Insulation: H 패턴을 찾는다. 표준 클래스 문자(F/H/B 등)로 정규화한다.
+- 기타 조건 및 제약사항: 온도상승치와 혼동 금지. 절연저항(MΩ) 값을 절연등급으로 오인 금지.
+
+# 온도상승치_저항법 (TemperatureRiseByResistanceMethod)
+- 카테고리: 일반
+- 항목명: 온도상승치_저항법 (TemperatureRiseByResistanceMethod)
+- 항목에 대한 정의(설명): 저항법(resistance method) 기준 권선 온도상승치(°C 또는 K).
+- 문서상에서 추출로직: Temperature Rise (Resistance Method), Temp. rise by resistance, 온도상승치(저항법) 라벨을 탐색한다. 서술형에서는 temperature rise: XX K by resistance 패턴을 찾는다. 단위가 K 또는 °C이면 raw 유지 후 normalized 단위 정책에 따라 처리한다.
+- 기타 조건 및 제약사항: 절연등급과 혼동 금지. thermometer method 값과 구분한다.
+
+# 상대습도 (RelativeHumidity)
+- 카테고리: 일반
+- 항목명: 상대습도 (RelativeHumidity)
+- 항목에 대한 정의(설명): 설계/운전/보관 조건으로 제시된 상대습도 기준값(%RH).
+- 문서상에서 추출로직: Relative Humidity, RH, 상대습도 라벨을 탐색한다. 서술형에서는 RH 95% max, humidity: 60% 패턴을 탐색한다. 숫자와 %를 추출하여 정규화한다.
+- 기타 조건 및 제약사항: 운전조건/보관조건/시험조건이 다를 수 있으므로 조건 문맥을 기록한다. 절대습도와 혼동 금지.
+
+# 적용규격 (ApplicableStandard)
+- 카테고리: 일반
+- 항목명: 적용규격 (ApplicableStandard)
+- 항목에 대한 정의(설명): 설계/제작/시험에 적용되는 표준/규격(IEC, ISO, NEMA, KS 등).
+- 문서상에서 추출로직: Applicable Standard, Standard, Code, Spec, 적용규격 라벨을 탐색한다. 서술형에서는 in accordance with IEC 60034, Comply with ... 패턴을 탐색한다. 다중 규격은 리스트 형태로 추출한다.
+- 기타 조건 및 제약사항: 고객 문서번호/도면번호를 규격으로 오인 금지. 표준 버전/연도 정보는 raw에 포함하는 것을 권장한다.
+
+# 선급 (ClassificationSociety)
+- 카테고리: 일반
+- 항목명: 선급 (ClassificationSociety)
+- 항목에 대한 정의(설명): 선박/해양 프로젝트의 선급기관(ABS, DNV, LR, BV, KR, NK 등).
+- 문서상에서 추출로직: Class, Classification Society, Marine Class, 선급 라벨을 탐색한다. 서술형에서는 Class: DNV, Approved by ABS 패턴을 찾는다. 필요 시 약어를 표준 기관명으로 정규화한다.
+- 기타 조건 및 제약사항: Class F/H(절연등급)와 혼동 금지. 선급 요구가 없는 육상 프로젝트 문서에서는 NOT_FOUND 가능.
+
+# 공인기관검사_시행여부 (AgencyInspectionRequiredYN)
+- 카테고리: 일반
+- 항목명: 공인기관검사_시행여부 (AgencyInspectionRequiredYN)
+- 항목에 대한 정의(설명): 제3자/공인기관 검사 입회 또는 인증 검사가 필요한지 여부(Y/N).
+- 문서상에서 추출로직: Third Party Inspection, Agency Inspection, Witness Inspection, 공인기관검사 라벨/문장을 탐색한다. Inspection by ... required, No third-party inspection 패턴을 찾는다. required/yes는 Y, not required/no는 N으로 정규화한다.
+- 기타 조건 및 제약사항: 일반 Factory test 실시 여부와 공인기관검사 여부를 구분한다. 형제 항목 DG15_2(공인기관명)와 함께 검증한다.
+
+# 공인기관명 (AgencyInspectionOrganizationName)
+- 카테고리: 일반
+- 항목명: 공인기관명 (AgencyInspectionOrganizationName)
+- 항목에 대한 정의(설명): 공인기관검사를 수행/입회하는 기관명(예: BV, LR, SGS, TUV 등).
+- 문서상에서 추출로직: Inspection Agency, Witness by, Agency, 공인기관명 라벨/문장을 탐색한다. Witnessed by SGS, TUV inspection required 패턴을 찾는다. DG15_1=Y인 경우 우선 탐색한다.
+- 기타 조건 및 제약사항: 선급기관과 동일할 수 있으나 자동 동일시 금지. 기관명 미기재 시 DG15_1=Y라도 NOT_FOUND 가능.
+
+# 인도조건 (Incoterms)
+- 카테고리: 일반
+- 항목명: 인도조건 (Incoterms)
+- 항목에 대한 정의(설명): 계약/PO 기준 인도조건(예: EXW, FOB, CFR, CIF, DAP, DDP 등 Incoterms 코드).
+- 문서상에서 추출로직: Incoterms, Delivery Terms, Trade Terms, 인도조건 라벨을 탐색한다. PO 조건란/계약조건 섹션을 우선 탐색한다. 서술형에서는 FOB Busan, CIF Shanghai, DAP site 패턴을 찾는다. 인도조건 코드와 장소가 같이 있으면 코드만 본 항목에 저장한다.
+- 기타 조건 및 제약사항: Delivery schedule(납기일정)과 혼동 금지. 인도조건 코드 없이 단순 운송문장만 있는 경우 추정 금지.
+
+# 인도장소 (DeliveryDestination)
+- 카테고리: 일반
+- 항목명: 인도장소 (DeliveryDestination)
+- 항목에 대한 정의(설명): 인도조건에 연계된 목적지/인도 장소(항구, 현장, 도시, 국가 등).
+- 문서상에서 추출로직: Delivery Destination, Place of Delivery, Destination, Port, 인도장소 라벨을 탐색한다. FOB Busan, CIF Jeddah, Delivered to XXX site와 같은 문장에서 장소를 분리 추출할 수 있다. 형제 항목 DG17와 함께 확인한다.
+- 기타 조건 및 제약사항: 제조사 주소/청구지/송장주소와 혼동 금지. 포트/현장/도시/국가 등 상세 수준은 raw로 보존하고 후처리 정규화 가능.
+
+# DE4 순시_전압강하 (InstantaneousVoltageDrop)
+- 카테고리: 전기
+- 항목명: 순시_전압강하 (InstantaneousVoltageDrop)
+- 항목에 대한 정의(설명): 부하 급변(특히 load step 인가/제거) 시 발생하는 순간 전압강하(또는 순간 전압편차) 성능값. 일반적으로 `%`로 표기된다.
+- 문서상에서 추출로직: `Voltage drop (INST.)`, `Instantaneous Voltage Variation`, `Voltage drop`, `Transient state`, `순시 전압강하` 라벨/문장을 탐색한다. `load step`, `application of 50% load`, `rejection of full load` 같은 시험 문맥에서 `%` 값을 추출한다. 체크리스트/규격문구보다 수치가 명시된 문장을 우선한다. `Less than 15%`, `not to fall below 85%` 같은 표현은 항목 정의에 맞는 전압강하 수치로 해석 가능한 값을 추출하고 raw 문장을 함께 보존한다.
+- 기타조건 및 제약사항: `전압변동률(DE5)`과 혼동 금지. `Voltage rise`와 `Voltage drop`이 함께 기재되면 drop 값만 추출한다. 시험조건(load %, PF, no-load/full-load)이 함께 있으면 형제 항목 `DE4_2`와 연계 검증한다.
+
+# DE4_2 순시_전압강하_부하조건 (InstantaneousVoltageDropLoadCondition)
+- 카테고리: 전기
+- 항목명: 순시_전압강하_부하조건 (InstantaneousVoltageDropLoadCondition)
+- 항목에 대한 정의(설명): 순시 전압강하 성능값이 적용되는 시험/부하 조건(예: 50% rated load step, PF 0.4 lag, no-load 상태 등)
+- 문서상에서 추출로직: `Load condition`, `load step`, `at application of`, `at rejection of`, `PF`, `running at no load`, `rated current` 문구를 탐색한다. `DE4` 근거 문장 주변(동일 행/동일 문단)에서 부하율, PF 범위, 인가/차단 조건을 문장 그대로 또는 구조화 문자열로 추출한다. 체크박스보다 서술형 조건 문구를 우선한다.
+- 기타조건 및 제약사항: 수치 성능값(%) 자체를 본 항목에 넣지 않는다(조건만 추출). 조건이 복수(예: on/off, rise/drop)인 경우 drop 기준 조건을 우선하고, 불가하면 raw 조건 전체를 저장한다.
+
+# DE5 전압변동률 (VoltageRegulation)
+- 카테고리: 전기
+- 항목명: 전압변동률 (VoltageRegulation)
+- 항목에 대한 정의(설명): 발전기의 정상상태 또는 정격 전압/정격 역율 조건에서의 전압 regulation 성능값(일반적으로 ±%)
+- 문서상에서 추출로직: `Voltage regulation`, `전압변동률`, `steady state`, `at rated voltage and power factor`, `within +/-x%` 라벨/문장을 탐색한다. `Voltage regulation at rated voltage and power factor` 섹션 또는 전기 특성표에서 값을 우선 추출한다. `Within rule requirement`처럼 수치 미기재 문장은 값 없음으로 처리하고 notes에 문구만 남길 수 있다.
+- 기타조건 및 제약사항: `순시 전압강하(DE4)`와 혼동 금지. `Voltage adjustment range`(AVR 조정범위)와 혼동 금지. 정상상태/과도상태가 분리되어 있으면 정상상태 값을 우선한다.
+
+# DE6 운전방식 (OperatingMode)
+- 카테고리: 전기
+- 항목명: 운전방식 (OperatingMode)
+- 항목에 대한 정의(설명): 발전기의 기본 운전 방식 또는 운전 구성(단독운전/연계운전 등 상위 운전 개념)
+- 문서상에서 추출로직: `Operating mode`, `Operation`, `운전방식`, `Solo`, `Standalone`, `With mains/grid`, `Between generators` 관련 체크박스/표/문장을 탐색한다. 체크박스형 문서에서는 선택(■)된 항목을 우선 추출한다. 병렬운전 관련 상세 선택이 포함된 경우 `DE44(병렬운전방식)`와 분리하여 상위 운전 개념만 추출한다.
+- 기타조건 및 제약사항: 병렬운전 상세 구분(발전기 간, 계통 병렬, 축발전기 병렬 등)은 `DE44`에 우선 기록한다. 운전모드가 명시되지 않고 병렬 가능 문구만 있는 경우 본 항목은 `AMBIGUOUS` 또는 `NOT_FOUND` 가능.
+
+# DE44 병렬운전방식 (ParallelOperationMode)
+- 카테고리: 전기
+- 항목명: 병렬운전방식 (ParallelOperationMode)
+- 항목에 대한 정의(설명): 발전기 병렬운전의 적용 형태/방식(예: Between generators, With mains/grid, With shaft generator 등)
+- 문서상에서 추출로직: `Parallel operation`, `Parallel running`, `병렬운전`, `Between generators`, `With mains/grid`, `With shaft generator` 라벨/체크 항목을 탐색한다. 체크박스형 문서에서는 선택된 옵션명을 그대로 추출하고 필요 시 표준화한다. 서술형에서는 `capable of running continuously in parallel`, `current compensation`, `damper winding` 등의 기능 문구를 보조 근거로 활용한다.
+- 기타조건 및 제약사항: 병렬운전 가능 여부와 병렬운전 방식을 구분한다. 단순 병렬 가능 문구만 있고 구체 방식이 없으면 방식값 추정 금지. 복수 방식이 동시에 선택되면 다중값 허용 또는 raw 문자열 보존.
+
+# DE7 AVR_사양 (AvrSpecification)
+- 카테고리: 전기
+- 항목명: AVR_사양 (AvrSpecification)
+- 항목에 대한 정의(설명): AVR의 구성/형식/주요 사양(예: Analog/Digital AVR, 추가 기능, remote control potentiometer, droop/CCC 관련 구성 등)
+- 문서상에서 추출로직: `AVR`, `Automatic Voltage Regulator`, `Composition`, `With Analog AVR`, `With Digital AVR`, `Additional Function`, `Cross Current Compensation`, `Droop`, `AVR 사양` 항목을 탐색한다. 체크박스형 문서에서는 선택된 구성(예: Digital AVR)을 우선 추출하고, 추가 기능(CCC, booster, filter 등)은 raw/note로 함께 기록한다. 모델명이 명시되면 모델명도 raw에 포함한다.
+- 기타조건 및 제약사항: `AVR 설치 위치(DE12)`와 혼동 금지. `Voltage adjustment range`, `regulation`, `remote potentiometer type`은 AVR 성능/부속조건일 수 있으므로 본 항목에는 AVR 구성/타입 중심으로 기록하고 상세는 notes에 분리한다.
+
+# DE12 AVR_설치위치 (AvrInstallationLocation)
+- 카테고리: 전기
+- 항목명: AVR_설치위치 (AvrInstallationLocation)
+- 항목에 대한 정의(설명): AVR의 설치 위치/공급 형태(예: Generator built-in, loose supply, switchboard/MSBD mounting 등)
+- 문서상에서 추출로직: `AVR 설치 위치`, `Built-into Generator`, `Delivered as loosely part`, `MSBD mounting`, `switchboard`, `panel` 관련 체크 항목/문장을 탐색한다. 체크박스형 문서에서는 선택된 설치형태를 그대로 추출하고 표준화(`Built-in`, `Loose supply`, `Panel mounted` 등)한다.
+- 기타조건 및 제약사항: AVR 타입(analog/digital)과 혼동 금지. 원격조정용 가변저항(potentiometer)의 설치 위치와 AVR 본체 설치 위치가 다를 수 있으므로 문맥 분리 필요.
+
+# EXCIT_SYS 여자방식 (ExcitationSystem)
+- 카테고리: 전기
+- 항목명: 여자방식 (ExcitationSystem)
+- 항목에 대한 정의(설명): 발전기 여자 시스템의 방식(예: Brushless, With permanent magnet(PMG), Static, Self-excited 등)
+- 문서상에서 추출로직: `Type of the excitation`, `Excitation`, `Excitation system`, `여자방식`, `Brushless`, `With permanent magnet`, `PMG` 라벨/문장을 탐색한다. 체크박스형 문서에서는 선택된 항목(■)을 우선 추출한다. 복합 표현(예: Brushless + PMG)인 경우 주방식/보조요소를 raw에 함께 보존한다.
+- 기타조건 및 제약사항: AVR 구성/모델과 혼동 금지. `Rotating rectifier`, `exciter accessories` 등 부품명은 여자방식 자체로 오인 금지. PMG는 독립 여자 보조 구성으로 병기될 수 있으므로 단일값 강제 정규화에 주의한다.
+
+# DE25_1 WTD_사양 (WtdSpecification)
+- 카테고리: 상세전기
+- 항목명: WTD_사양 (WtdSpecification)
+- 항목에 대한 정의(설명): WTD(Winding Temperature Detector)의 타입/센서종류/구성/사양(예: PT100, RTD, Thermistor 등)
+- 문서상에서 추출로직: `WTD`, `Winding Temperature Detector`, `Winding Temp Detector`, `RTD`, `PT100`, `sensor type` 라벨/문장을 탐색한다. 체크박스형 양식에서는 선택된 센서 타입을 우선 추출하고, 서술형 문장에서는 센서형식/정확도/배선 방식 등의 사양 키워드를 함께 기록한다.
+- 기타조건 및 제약사항: WTD 수량(DE25_2) 및 특이사항(DA1)과 혼동 금지. 단순 "WTD provided"만 있을 경우 사양값은 NOT_FOUND 가능.
+
+# DE25_2 WTD_개수_EA_GEN (WtdQuantity)
+- 카테고리: 상세전기
+- 항목명: WTD_개수_EA_GEN (WtdQuantity)
+- 항목에 대한 정의(설명): 발전기 1대당 WTD 수량(EA/GEN)
+- 문서상에서 추출로직: `WTD`, `Qty`, `EA/GEN`, `No. of sensors`, `per generator` 문구를 탐색한다. 표에서는 WTD 행의 수량 열을 우선 추출한다. 서술형에서는 `x ea per generator`, `total x points for winding` 패턴을 우선 읽는다.
+- 기타조건 및 제약사항: 총 프로젝트 수량과 발전기 1대당 수량을 구분한다. 상별/권선별 포인트 수를 그대로 합산 추정하지 말고 문서 명시 수량을 우선한다.
+
+# DA1 WTD_특이사항 (WtdNotes)
+- 카테고리: 상세전기
+- 항목명: WTD_특이사항 (WtdNotes)
+- 항목에 대한 정의(설명): WTD 관련 설치/배선/경보연동/제조사 요구사항 등 자유 서술형 특기사항
+- 문서상에서 추출로직: `WTD note`, `remark`, `special requirement`, `wiring`, `terminal`, `monitoring`, `특이사항` 문구를 탐색한다. WTD 사양/수량 행 주변 비고열 또는 하단 주석을 우선 확인한다. 문장은 원문 중심으로 보존한다.
+- 기타조건 및 제약사항: 수치 항목(사양/수량/설정치)을 본 항목에 대체 저장하지 않는다. 특이사항이 없으면 NOT_FOUND.
+
+# DE26_1 BTD_사양 (BtdSpecification)
+- 카테고리: 상세전기
+- 항목명: BTD_사양 (BtdSpecification)
+- 항목에 대한 정의(설명): BTD(Bearing Temperature Detector)의 타입/센서종류/구성 사양
+- 문서상에서 추출로직: `BTD`, `Bearing Temperature Detector`, `Bearing RTD`, `PT100`, `Thermistor` 라벨/문장을 탐색한다. 체크박스형 양식의 선택값과 센서 종류를 우선 추출한다. 베어링 감시 장치 목록표에서 BTD 행의 사양 열을 확인한다.
+- 기타조건 및 제약사항: 베어링 온도계(Thermometer, DE27)와 혼동 금지. BTD 수량(DE26_2), 특이사항(DA2)과 분리 추출한다.
+
+# DE26_2 BTD_개수_Per_Bearing (BtdQuantity)
+- 카테고리: 상세전기
+- 항목명: BTD_개수_Per_Bearing (BtdQuantity)
+- 항목에 대한 정의(설명): 베어링당 BTD 수량(/Bearing)
+- 문서상에서 추출로직: `BTD`, `Qty/Bearing`, `/Bearing`, `each bearing` 문구를 탐색한다. 표에서는 BTD 행의 수량 열에서 `/Bearing` 조건을 함께 확인한다. 서술형에서는 `x per bearing` 패턴을 추출한다.
+- 기타조건 및 제약사항: 발전기 1대당 총수량과 베어링당 수량을 혼동 금지. 베어링 개수 정보가 별도일 경우 자동 환산하지 않는다.
+
+# DA2 BTD_특이사항 (BtdNotes)
+- 카테고리: 상세전기
+- 항목명: BTD_특이사항 (BtdNotes)
+- 항목에 대한 정의(설명): BTD 관련 설치/배선/감시연동/특수요구사항 등의 자유 서술형 비고
+- 문서상에서 추출로직: BTD 항목 주변의 `Remark`, `Note`, `Special`, `Alarm/Trip wiring`, `특이사항` 문구를 탐색한다. BTD 사양/수량과 같은 표의 비고열을 우선 확인한다.
+- 기타조건 및 제약사항: BTD 사양/수량/알람설정치를 본 항목에 혼입하지 않는다. 특이사항 없으면 NOT_FOUND.
+
+# DE27 베어링_온도계 (Thermometer)
+- 카테고리: 상세전기
+- 항목명: 베어링_온도계 (Thermometer)
+- 항목에 대한 정의(설명): 베어링 온도계(지시계/온도계) 적용 여부 또는 사양
+- 문서상에서 추출로직: `Thermometer`, `Bearing thermometer`, `Bearing temp gauge`, `온도계` 라벨/문장을 탐색한다. 체크박스형 문서에서는 적용 여부/선택 타입을 우선 추출한다. 표에 모델/범위가 있으면 raw로 함께 기록한다.
+- 기타조건 및 제약사항: BTD(센서형 감시장치)와 온도계(지시계)를 구분한다. 적용 여부만 있고 상세 사양이 없을 수 있다.
+
+# DE28_1 ATD_사양 (AtdSpecification)
+- 카테고리: 상세전기
+- 항목명: ATD_사양 (AtdSpecification)
+- 항목에 대한 정의(설명): ATD(Air Temperature Detector 등) 사양/센서종류/구성
+- 문서상에서 추출로직: `ATD`, `Air Temperature Detector`, `Air temp sensor`, `RTD`, `PT100`, `thermistor` 라벨/문장을 탐색한다. 체크박스/옵션 표에서 선택된 센서 타입 및 사양을 추출한다.
+- 기타조건 및 제약사항: ATD 수량(DE28_2), Alarm 설정(DE28_3/DE28_4), 특이사항(DA7)과 분리한다. 문서마다 ATD 약어 의미가 다를 수 있으므로 주변 문맥(air/cooling/inlet/outlet)을 확인한다.
+
+# DE28_2 ATD_개수_EA_GEN (AtdQuantity)
+- 카테고리: 상세전기
+- 항목명: ATD_개수_EA_GEN (AtdQuantity)
+- 항목에 대한 정의(설명): 발전기 1대당 ATD 수량(EA/GEN)
+- 문서상에서 추출로직: `ATD`, `Qty`, `EA/GEN`, `No. of points`, `per generator` 문구를 탐색한다. 표의 ATD 행 수량 열을 우선 추출하고, 서술형에서는 `x ea/gen`, `x points` 패턴을 추출한다.
+- 기타조건 및 제약사항: 전체 프로젝트 수량과 1대당 수량을 구분한다. Hot/Cold용 개별 수량과 총수량이 동시에 있으면 구분 기록한다.
+
+# DE28_4 ATD_ALARM_HOT (AtdAlarmTemperatureHot)
+- 카테고리: 상세전기
+- 항목명: ATD_ALARM_HOT (AtdAlarmTemperatureHot)
+- 항목에 대한 정의(설명): ATD 기준 고온(Hot) 경보 설정 온도값(일반적으로 ℃)
+- 문서상에서 추출로직: `ATD-ALARM (HOT)`, `Hot alarm`, `High temperature alarm`, `Alarm setting hot` 라벨/문장을 탐색한다. 표에서는 ATD alarm 행/열의 HOT 컬럼 값을 우선 추출한다. 단위(℃)와 함께 raw를 보존한다.
+- 기타조건 및 제약사항: Trip 설정값과 혼동 금지. Hot/Cold 값이 함께 있을 경우 HOT만 본 항목에 저장한다. 단위 미기재 시 동일 표의 단위 헤더 참조 가능.
+
+# DE28_3 ATD_ALARM_COLD (AtdAlarmTemperatureCold)
+- 카테고리: 상세전기
+- 항목명: ATD_ALARM_COLD (AtdAlarmTemperatureCold)
+- 항목에 대한 정의(설명): ATD 기준 저온(Cold) 경보 설정 온도값(일반적으로 ℃)
+- 문서상에서 추출로직: `ATD-ALARM (COLD)`, `Cold alarm`, `Low temperature alarm`, `Alarm setting cold` 라벨/문장을 탐색한다. 표에서는 ATD alarm 행/열의 COLD 컬럼 값을 우선 추출한다. 단위와 조건을 함께 보존한다.
+- 기타조건 및 제약사항: Hot alarm(DE28_4)과 혼동 금지. Cold alarm 미적용 문구(`N/A`, `not required`)는 NOT_FOUND 또는 명시적 미적용으로 처리한다.
+
+# DA7 ATD_특이사항 (AtdNotes)
+- 카테고리: 상세전기
+- 항목명: ATD_특이사항 (AtdNotes)
+- 항목에 대한 정의(설명): ATD 관련 설치위치/감시로직/배선/보정 등 자유 서술형 특기사항
+- 문서상에서 추출로직: `ATD note`, `remark`, `special`, `inlet/outlet`, `alarm logic`, `특이사항` 문구를 탐색한다. ATD 사양/수량/알람 설정 표 주변 비고를 우선 확인한다.
+- 기타조건 및 제약사항: 알람 설정 온도 수치를 특이사항으로 대체 저장하지 않는다. 특이사항 없으면 NOT_FOUND.
+
+# DE29_1 DROOP_CT_유무 (DroopCtYN)
+- 카테고리: 상세전기
+- 항목명: DROOP_CT_유무 (DroopCtYN)
+- 항목에 대한 정의(설명): 병렬운전용 Droop CT 적용 여부(Y/N)
+- 문서상에서 추출로직: `DROOP CT`, `Droop current transformer`, `droop CT provided`, `DROOP CT 유/무` 라벨/체크항목/문장을 탐색한다. 체크박스형 문서의 선택값을 우선하고, 서술형에서는 `with droop CT`, `without droop CT`를 Y/N으로 정규화한다.
+- 기타조건 및 제약사항: 병렬운전 가능 여부 자체(DE44)와 혼동 금지. Droop 설정치(%)가 별도 기재되어도 본 항목은 적용 여부만 추출한다.
+
+# DE30_1 DCT_유무 (DctYN)
+- 카테고리: 상세전기
+- 항목명: DCT_유무 (DctYN)
+- 항목에 대한 정의(설명): DCT(문서 문맥상 Differential CT 등) 적용 여부(Y/N)
+- 문서상에서 추출로직: `DCT`, `Differential CT`, `Current transformer`, `DCT-유/무` 라벨/체크항목/문장을 탐색한다. 체크박스형 선택값 또는 `with DCT`/`without DCT` 문구를 Y/N으로 정규화한다.
+- 기타조건 및 제약사항: 문서마다 DCT 약어 정의가 다를 수 있으므로 주변 설명으로 의미를 확인한다. 설치위치/개수(DA5)와 혼동 금지.
+
+# DA5 DCT_설치위치및개수 (DctInstallationLocationAndQuantity)
+- 카테고리: 상세전기
+- 항목명: DCT_설치위치및개수 (DctInstallationLocationAndQuantity)
+- 항목에 대한 정의(설명): DCT의 설치 위치와 개수에 대한 복합 정보(예: 중성점, 상별, 단자함 내, xEA 등)
+- 문서상에서 추출로직: `DCT`, `location`, `installed at`, `terminal box`, `neutral`, `phase`, `qty`, `개수`, `설치위치` 문구를 탐색한다. 동일 문장/비고에 위치+수량이 함께 있으면 원문 중심으로 추출한다. 표 형태에서는 위치 열과 수량 열을 결합해 저장할 수 있다.
+- 기타조건 및 제약사항: DCT 유무(DE30_1)와 분리한다. 위치와 개수 중 일부만 명시된 경우 명시된 정보만 저장하고 누락값을 추정하지 않는다.
+
+# DE32_2 댐핑저항기_W (DampingResistorW)
+- 카테고리: 상세전기
+- 항목명: 댐핑저항기_W (DampingResistorW)
+- 항목에 대한 정의(설명): 댐핑저항기(Damping Resistor)의 정격전력 또는 소비전력(W)
+- 문서상에서 추출로직: `DAMPING RESISTOR`, `Resistor`, `W`, `Watt`, `댐핑저항기` 라벨/문장을 탐색한다. 표에서는 Damping resistor 행의 전력(W) 컬럼 값을 우선 추출한다. 숫자+단위(W)를 함께 raw로 보존한다.
+- 기타조건 및 제약사항: 저항값(Ohm)과 전력값(W)을 혼동 금지. 수량(DE32_3)과 혼동 금지.
+
+# DE32_3 댐핑저항기_개수_EA (DampingResistorQuantityEa)
+- 카테고리: 상세전기
+- 항목명: 댐핑저항기_개수_EA (DampingResistorQuantityEa)
+- 항목에 대한 정의(설명): 댐핑저항기 수량(EA)
+- 문서상에서 추출로직: `DAMPING RESISTOR`, `EA`, `Qty`, `No.` 라벨/문장을 탐색한다. 표에서는 동일 행의 수량 열을 우선 추출한다. 서술형에서는 `x ea` 패턴을 사용한다.
+- 기타조건 및 제약사항: 발전기 1대당 수량인지 총수량인지 문맥 확인. W값(DE32_2)과 혼동 금지.
+
+# D_SH_O 스페이스히터-상수 (SpaceHeaterPhase)
+- 카테고리: 상세전기
+- 항목명: 스페이스히터-상수 (SpaceHeaterPhase)
+- 항목에 대한 정의(설명): 스페이스히터 전원의 상수(1상/3상 등)
+- 문서상에서 추출로직: `SPACE HEATER`, `Heater`, `Phase`, `1PH`, `3PH`, `상수` 라벨/문장을 탐색한다. 히터 전압/전력과 함께 있는 heater specification 표를 우선 확인한다. `1φ`, `single phase`, `3φ` 등을 숫자로 정규화한다.
+- 기타조건 및 제약사항: 발전기 주상수(DG2_1)와 혼동 금지. 스페이스히터 미적용 시 NOT_FOUND 가능.
+
+# D_SH_V 스페이스히터-전압 (SpaceHeaterVoltage)
+- 카테고리: 상세전기
+- 항목명: 스페이스히터-전압 (SpaceHeaterVoltage)
+- 항목에 대한 정의(설명): 스페이스히터 전원 정격전압(V)
+- 문서상에서 추출로직: `SPACE HEATER`, `Heater voltage`, `V`, `전압` 라벨/문장을 탐색한다. heater spec 표에서 상수/전압/전력이 함께 제시된 행의 전압 값을 우선 추출한다.
+- 기타조건 및 제약사항: 발전기 정격전압(DG5)과 혼동 금지. AC/DC 표기가 있으면 raw 또는 notes에 보존한다.
+
+# D_SH_W 스페이스히터-전력_W (SpaceHeaterPowerW)
+- 카테고리: 상세전기
+- 항목명: 스페이스히터-전력_W (SpaceHeaterPowerW)
+- 항목에 대한 정의(설명): 스페이스히터 정격전력(W)
+- 문서상에서 추출로직: `SPACE HEATER`, `Heater power`, `W`, `Watt`, `전력` 라벨/문장을 탐색한다. heater specification 표의 전력 컬럼을 우선 추출한다. 숫자와 단위(W)를 함께 보존한다.
+- 기타조건 및 제약사항: 총전력인지 개별 히터당 전력인지 문맥 확인 필요. 문서가 `xW x nEA` 형태이면 raw로 전체 보존하고 추정 계산 금지.
+
+# OVER_CURR 과전류_퍼센트 (OverCurrentPercent)
+- 카테고리: 상세전기
+- 항목명: 과전류_퍼센트 (OverCurrentPercent)
+- 항목에 대한 정의(설명): 발전기 과전류 허용/설정치의 백분율 기준값(보통 정격전류 대비 %)
+- 문서상에서 추출로직: `OVER CURRENT`, `Over current`, `%`, `rated current`, `과전류` 라벨/문장을 탐색한다. 보호성능 표에서 `% of rated current` 또는 `x% for y sec` 패턴 중 `%` 값을 추출한다. 지속시간이 함께 있으면 형제 항목 `DE34_2`와 연계 확인한다.
+- 기타조건 및 제약사항: CT 비율, 전류값(A), OCR relay pickup setting과 혼동 주의. 과전류 지속시간(DE34_2)과 분리 저장한다.
+
+# DE34_2 과전류_지속시간_초 (OverCurrentDurationSec)
+- 카테고리: 상세전기
+- 항목명: 과전류_지속시간_초 (OverCurrentDurationSec)
+- 항목에 대한 정의(설명): 과전류 허용/설정의 지속시간(sec)
+- 문서상에서 추출로직: `OVER CURRENT`, `SECOND`, `sec`, `for x sec`, `지속시간` 라벨/문장을 탐색한다. `%` 값이 있는 동일 행/문장에서 시간값(sec)을 추출한다.
+- 기타조건 및 제약사항: 과전류 퍼센트(OVER_CURR)와 분리한다. relay time delay와 허용 지속시간이 구분되어 있으면 문맥상 본 항목 정의에 맞는 값만 선택한다.
+
+# OVER_SPD 과속도_퍼센트 (OverSpeedPercent)
+- 카테고리: 상세전기
+- 항목명: 과속도_퍼센트 (OverSpeedPercent)
+- 항목에 대한 정의(설명): 과속도 허용/설정치의 백분율 기준값(정격회전수 대비 %)
+- 문서상에서 추출로직: `OVER SPEED`, `Overspeed`, `%`, `rated speed`, `과속도` 라벨/문장을 탐색한다. 보호성능 표에서 `% of rated speed` 또는 `x% for y sec` 패턴 중 `%` 값을 추출한다. 지속시간이 함께 있으면 `DE35_2`와 연계 확인한다.
+- 기타조건 및 제약사항: 실제 rpm 값과 백분율 값을 혼동 금지. 트립 세팅인지 허용 성능치인지 문맥을 확인하고 raw를 보존한다.
+
+# DE35_2 과속도_지속시간_초 (OverSpeedDurationSec)
+- 카테고리: 상세전기
+- 항목명: 과속도_지속시간_초 (OverSpeedDurationSec)
+- 항목에 대한 정의(설명): 과속도 허용/설정의 지속시간(sec)
+- 문서상에서 추출로직: `OVER SPEED`, `SECOND`, `sec`, `for x sec`, `지속시간` 라벨/문장을 탐색한다. 과속도 퍼센트 값과 동일 문장/행에서 시간값을 추출한다.
+- 기타조건 및 제약사항: 과속도 퍼센트(OVER_SPD)와 분리한다. 순간 과속도, 연속 허용 과속도 등 복수 조건이 있으면 조건을 함께 보존하고 불명확 시 AMBIGUOUS 처리한다.
+
+# DE14 엔진_제작사 (EngineManufacturer)
+- 카테고리: 기계
+- 항목명: 엔진_제작사 (EngineManufacturer)
+- 항목에 대한 정의(설명): 발전기를 구동하는 엔진(Prime mover)의 제작사/브랜드명
+- 문서상에서 추출로직: `ENGINE MAKER`, `Engine Manufacturer`, `Prime mover maker`, `Maker` 라벨/문장을 탐색한다. 발전기 세트(genset) 사양표에서 엔진 블록의 제조사 값을 우선 추출한다.
+- 기타조건 및 제약사항: 발전기(Alternator) 제작사와 혼동 금지. 엔진 패키저/OEM과 엔진 원제작사가 다를 수 있으므로 raw 문구 보존.
+
+# DE15 엔진명 (EngineType)
+- 카테고리: 기계
+- 항목명: 엔진명 (EngineType)
+- 항목에 대한 정의(설명): 엔진 모델명/타입명(예: 6Lxx, xxx series)
+- 문서상에서 추출로직: `ENGINE TYPE`, `Engine type`, `Model`, `Prime mover type` 라벨/문장을 탐색한다. 엔진 제작사(DE14) 인접 행의 모델값을 우선 추출한다.
+- 기타조건 및 제약사항: 발전기 모델명과 혼동 금지. 엔진 시리즈명과 상세 모델이 함께 있으면 raw 전체 보존.
+
+# DM1_1 보호방식_본체 (EnclosureProtectionMainBody)
+- 카테고리: 기계
+- 항목명: 보호방식_본체 (EnclosureProtectionMainBody)
+- 항목에 대한 정의(설명): 발전기 본체의 보호등급/IP 등급
+- 문서상에서 추출로직: `보호방식-본체`, `Main body protection`, `IP`, `Degree of protection` 라벨/문장을 탐색한다. 본체/단자함이 분리된 표에서는 본체 행/열 값을 우선 추출한다.
+- 기타조건 및 제약사항: 단자함 보호등급(DM1_2)과 혼동 금지. 방폭등급(Ex)과 혼동 금지.
+
+# DM1_2 보호방식_단자함 (EnclosureProtectionTerminalBox)
+- 카테고리: 기계
+- 항목명: 보호방식_단자함 (EnclosureProtectionTerminalBox)
+- 항목에 대한 정의(설명): 단자함(Terminal Box)의 보호등급/IP 등급
+- 문서상에서 추출로직: `보호방식-단자함`, `Terminal box protection`, `Terminal box IP` 라벨/문장을 탐색한다. 본체/단자함 분리 표에서 단자함 값 우선 추출.
+- 기타조건 및 제약사항: 본체 보호등급(DM1_1)과 분리. 단일 IP만 제시될 경우 전체 적용인지 문맥 확인 후 필요 시 AMBIGUOUS.
+
+# DM2 취부방식 (MountingType)
+- 카테고리: 기계
+- 항목명: 취부방식 (MountingType)
+- 항목에 대한 정의(설명): 발전기 설치/취부 방식(예: Foot mounted, Flange, B3/B35 등)
+- 문서상에서 추출로직: `_취부방식`, `Mounting type`, `Mounting arrangement`, `IM code` 라벨/문장을 탐색한다. IEC/NEMA mounting code(B3, B35 등) 또는 서술형 표현을 추출한다.
+- 기타조건 및 제약사항: 커플링 방식(COUP_MTH)과 혼동 금지. Base frame 포함 여부 문구는 notes로 분리 가능.
+
+# DM5 회전방향_구동측기준 (DirectionOfRotationFromDriveEnd)
+- 카테고리: 기계
+- 항목명: 회전방향_구동측기준 (DirectionOfRotationFromDriveEnd)
+- 항목에 대한 정의(설명): 구동측(DE)에서 볼 때 회전방향(CW/CCW)
+- 문서상에서 추출로직: `구동측에서볼때 회전방향`, `Direction of rotation viewed from DE`, `CW`, `CCW` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: 비구동측 기준 회전방향으로 오인 금지. 팬 회전방향(DM43)과 구분한다.
+
+# DM43 구동측_FAN_회전방향 (FanRotationDirectionFromDeSide)
+- 카테고리: 기계
+- 항목명: 구동측_FAN_회전방향 (FanRotationDirectionFromDeSide)
+- 항목에 대한 정의(설명): 구동측에서 본 팬(FAN)의 회전방향
+- 문서상에서 추출로직: `_FAN회전 방향 (DE 측에서 보아)`, `Fan rotation direction`, `viewed from DE` 라벨/문장을 탐색한다. 팬 사양/냉각 관련 비고도 확인한다.
+- 기타조건 및 제약사항: 축(로터) 회전방향(DM5)과 혼동 금지. 팬 방향 미기재 시 NOT_FOUND 가능.
+
+# DM11 베어링_타입 (BearingType)
+- 카테고리: 기계
+- 항목명: 베어링_타입 (BearingType)
+- 항목에 대한 정의(설명): 베어링 형식(예: Sleeve, Ball, Roller, Anti-friction 등)
+- 문서상에서 추출로직: `_베어링 Type`, `Bearing type`, `DE/NDE bearing` 라벨/문장을 탐색한다. 본체 mechanical spec 표에서 베어링 행 값을 우선 추출한다.
+- 기타조건 및 제약사항: 베어링 제조사/모델 번호와 타입을 혼동 금지. DE/NDE가 다를 경우 raw에 병기하거나 AMBIGUOUS 처리.
+
+# DM8_1 윤활방식_DE (LubricationMethodDe)
+- 카테고리: 기계
+- 항목명: 윤활방식_DE (LubricationMethodDe)
+- 항목에 대한 정의(설명): 구동측(DE) 베어링 윤활 방식(예: Grease, Oil ring, Forced lubrication)
+- 문서상에서 추출로직: `윤활방식-DE`, `Lubrication method DE`, `DE bearing lubrication` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: NDE 윤활방식(DM8_2)과 혼동 금지. 윤활유 사양(DM9)과 구분.
+
+# DM8_2 윤활방식_NDE (LubricationMethodNde)
+- 카테고리: 기계
+- 항목명: 윤활방식_NDE (LubricationMethodNde)
+- 항목에 대한 정의(설명): 비구동측(NDE) 베어링 윤활 방식
+- 문서상에서 추출로직: `윤활방식-NDE`, `Lubrication method NDE` 라벨/문장을 탐색한다. DE/NDE 분리 표에서 NDE 값 우선.
+- 기타조건 및 제약사항: DE 윤활방식(DM8_1)과 분리. 동일값인 경우에도 각각 독립 저장.
+
+# DM9 윤활유_사양 (LubricatingOilSpecification)
+- 카테고리: 기계
+- 항목명: 윤활유_사양 (LubricatingOilSpecification)
+- 항목에 대한 정의(설명): 윤활유/윤활제의 규격 또는 등급/브랜드/점도 사양
+- 문서상에서 추출로직: `_윤활유 사양`, `Lubricating oil specification`, `Oil grade`, `ISO VG`, `SAE` 라벨/문장을 탐색한다. 윤활 관련 비고표를 함께 확인한다.
+- 기타조건 및 제약사항: 윤활방식(DM8_1/DM8_2) 및 윤활유량(DM10_1/DM10_2)과 혼동 금지. Grease 사용 시 grease spec이 들어올 수 있으므로 raw 보존.
+
+# DM10_1 윤활유량_DE (LubricatingOilQuantityDe)
+- 카테고리: 기계
+- 항목명: 윤활유량_DE (LubricatingOilQuantityDe)
+- 항목에 대한 정의(설명): 구동측(DE) 윤활유량 또는 요구 유량
+- 문서상에서 추출로직: `윤활유량-DE`, `Oil quantity DE`, `Oil flow DE`, `L/min`, `L` 라벨/문장을 탐색한다. DE/NDE 분리 표에서 DE 컬럼 값 우선.
+- 기타조건 및 제약사항: 저장량(quantity)과 순환유량(flow rate)을 혼동 금지. 단위 반드시 raw 보존.
+
+# DM10_2 윤활유량_NDE (LubricatingOilQuantityNde)
+- 카테고리: 기계
+- 항목명: 윤활유량_NDE (LubricatingOilQuantityNde)
+- 항목에 대한 정의(설명): 비구동측(NDE) 윤활유량 또는 요구 유량
+- 문서상에서 추출로직: `윤활유량-NDE`, `Oil quantity NDE`, `Oil flow NDE` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: DE 값과 혼동 금지. 단위(L, L/min 등)와 조건(pressure-fed 등)을 raw 보존.
+
+# USE_1 용도 (Application)
+- 카테고리: 기계
+- 항목명: 용도 (Application)
+- 항목에 대한 정의(설명): 장비 적용 용도/서비스 용도(예: Main generator, Emergency generator, Shaft generator 등)
+- 문서상에서 추출로직: `_USE`, `Application`, `Service`, `Duty` 라벨/문장을 탐색한다. 제목/표지/사양표의 장비명 문맥도 함께 확인한다.
+- 기타조건 및 제약사항: 사용정격(DG10)과 혼동 금지. 프로젝트명/선박명은 용도로 오인 금지.
+
+# COOL_SYS 냉각_시스템 (CoolingSystem)
+- 카테고리: 기계
+- 항목명: 냉각_시스템 (CoolingSystem)
+- 항목에 대한 정의(설명): 발전기 냉각 시스템 방식(공랭/수랭, IC code 등)
+- 문서상에서 추출로직: `_COOLING SYSTEM`, `Cooling system`, `Cooling method`, `IC` 라벨/문장을 탐색한다. IC code와 서술형(air to air, air to water)을 함께 추출 가능.
+- 기타조건 및 제약사항: 냉각수 사용여부/온도(발전기-일반)와 혼동 금지. 보호등급(IP)과 IC 코드 혼동 금지.
+
+# SOR 로터_형태 (RotorType)
+- 카테고리: 기계
+- 항목명: 로터_형태 (RotorType)
+- 항목에 대한 정의(설명): 로터 구조/형태(예: salient pole, cylindrical rotor 등)
+- 문서상에서 추출로직: `_로터 형태`, `Rotor type`, `Salient pole`, `Cylindrical` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: 극수(DG6)와 혼동 금지. 로터 재질/제조방법과 구분.
+
+# COUP_MTH 커플링_방식 (CouplingMethod)
+- 카테고리: 기계
+- 항목명: 커플링_방식 (CouplingMethod)
+- 항목에 대한 정의(설명): 엔진-발전기 간 커플링 방식(직결, flexible coupling 등)
+- 문서상에서 추출로직: `_COUPLING METHOD`, `Coupling method`, `Direct coupled`, `Flexible coupling`, `disc coupling` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: 취부방식(DM2)과 혼동 금지. 커플링 모델명/제작사는 raw 또는 notes로 보존.
+
+# DOFASS 오리피스_조립 (OrificeAssembly)
+- 카테고리: 기계
+- 항목명: 오리피스_조립 (OrificeAssembly)
+- 항목에 대한 정의(설명): 오리피스 조립본(Assembly) 사양/적용 여부/식별정보
+- 문서상에서 추출로직: `_ORIFICE [조립]`, `ORIFICE [ASSY]`, `Orifice assembly` 라벨/문장을 탐색한다. 부속품/spare list 표의 assembly 항목을 우선 확인한다.
+- 기타조건 및 제약사항: 예비품(DOFSP1/DOFSP2)과 혼동 금지. 규격/사이즈/수량 중 무엇이 기재되었는지 raw 보존.
+
+# DOFSP1 오리피스_예비1 (OrificeSpare1)
+- 카테고리: 기계
+- 항목명: 오리피스_예비1 (OrificeSpare1)
+- 항목에 대한 정의(설명): 오리피스 예비품 1번 항목의 규격/수량/식별정보
+- 문서상에서 추출로직: `_ORIFICE [SPARE]1`, `Orifice spare 1` 라벨/문장을 탐색한다. spare parts list 표에서 해당 행 값 추출.
+- 기타조건 및 제약사항: Assembly(DOFASS) 및 Spare2(DOFSP2)와 혼동 금지. 값 없으면 NOT_FOUND 가능.
+
+# DOFSP2 오리피스_예비2 (OrificeSpare2)
+- 카테고리: 기계
+- 항목명: 오리피스_예비2 (OrificeSpare2)
+- 항목에 대한 정의(설명): 오리피스 예비품 2번 항목의 규격/수량/식별정보
+- 문서상에서 추출로직: `_ORIFICE [SPARE]2`, `Orifice spare 2` 라벨/문장을 탐색한다. spare list 표 우선.
+- 기타조건 및 제약사항: Spare1(DOFSP1)와 혼동 금지. 값이 없는 경우 NOT_FOUND 가능.
+
+# PSB_MODEL 페인트사양_하도_모델명 (PaintSpecificationPrimerModelName)
+- 카테고리: 기계
+- 항목명: 페인트사양_하도_모델명 (PaintSpecificationPrimerModelName)
+- 항목에 대한 정의(설명): 하도(Primer) 도료의 모델명/제품명
+- 문서상에서 추출로직: `Paint 사양 (하도)-Model명`, `Primer paint model`, `Primer coating` 라벨/문장을 탐색한다. 도장사양표에서 하도 행의 모델 열 우선.
+- 기타조건 및 제약사항: 중도/상도 모델명과 혼동 금지. 제조사와 모델이 함께 기재되면 raw 전체 보존.
+
+# PSB_COLOR 페인트사양_하도_색상 (PaintSpecificationPrimerColor)
+- 카테고리: 기계
+- 항목명: 페인트사양_하도_색상 (PaintSpecificationPrimerColor)
+- 항목에 대한 정의(설명): 하도 도료 색상
+- 문서상에서 추출로직: `Paint 사양 (하도)-색상`, `Primer color` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: 상도 최종 색상과 혼동 금지. 색상 미기재 시 NOT_FOUND 가능.
+
+# PSB_THICKNESS 페인트사양_하도_두께 (PaintSpecificationPrimerThickness)
+- 카테고리: 기계
+- 항목명: 페인트사양_하도_두께 (PaintSpecificationPrimerThickness)
+- 항목에 대한 정의(설명): 하도 도막두께(보통 DFT/μm)
+- 문서상에서 추출로직: `Paint 사양 (하도)-두께`, `Primer thickness`, `DFT`, `μm` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: WFT/DFT 혼용 시 raw 보존 후 notes 표기. 총도막두께(TOTDFT)와 혼동 금지.
+
+# PSB_COAT 페인트사양_하도_도장횟수 (PaintSpecificationPrimerCoatCount)
+- 카테고리: 기계
+- 항목명: 페인트사양_하도_도장횟수 (PaintSpecificationPrimerCoatCount)
+- 항목에 대한 정의(설명): 하도 도장 횟수(Coat 수)
+- 문서상에서 추출로직: `Paint 사양 (하도)-Coat수`, `Primer coat`, `No. of coats` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: 두께값과 혼동 금지. `1 coat` 등 텍스트도 수량으로 정규화 가능.
+
+# PSM_MODEL 페인트사양_중도_모델명 (PaintSpecificationIntermediateModelName)
+- 카테고리: 기계
+- 항목명: 페인트사양_중도_모델명 (PaintSpecificationIntermediateModelName)
+- 항목에 대한 정의(설명): 중도(Intermediate coat) 도료 모델명
+- 문서상에서 추출로직: `Paint 사양 (중도)-Model명`, `Intermediate paint model` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: 하도/상도 모델명과 혼동 금지.
+
+# PSM_COLOR 페인트사양_중도_색상 (PaintSpecificationIntermediateColor)
+- 카테고리: 기계
+- 항목명: 페인트사양_중도_색상 (PaintSpecificationIntermediateColor)
+- 항목에 대한 정의(설명): 중도 도료 색상
+- 문서상에서 추출로직: `Paint 사양 (중도)-색상`, `Intermediate color` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: 하도/상도 색상과 혼동 금지.
+
+# PSM_THICKNESS 페인트사양_중도_두께 (PaintSpecificationIntermediateThickness)
+- 카테고리: 기계
+- 항목명: 페인트사양_중도_두께 (PaintSpecificationIntermediateThickness)
+- 항목에 대한 정의(설명): 중도 도막두께(DFT/μm)
+- 문서상에서 추출로직: `Paint 사양 (중도)-두께`, `Intermediate thickness`, `DFT`, `μm` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: 총도막두께(TOTDFT)와 혼동 금지. WFT/DFT 구분 필요.
+
+# PSM_COAT 페인트사양_중도_도장횟수 (PaintSpecificationIntermediateCoatCount)
+- 카테고리: 기계
+- 항목명: 페인트사양_중도_도장횟수 (PaintSpecificationIntermediateCoatCount)
+- 항목에 대한 정의(설명): 중도 도장 횟수(Coat 수)
+- 문서상에서 추출로직: `Paint 사양 (중도)-Coat수`, `Intermediate coat`, `No. of coats` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: 두께값과 혼동 금지.
+
+# PST_MODEL 페인트사양_상도_모델명 (PaintSpecificationFinishModelName)
+- 카테고리: 기계
+- 항목명: 페인트사양_상도_모델명 (PaintSpecificationFinishModelName)
+- 항목에 대한 정의(설명): 상도(Finish coat) 도료 모델명
+- 문서상에서 추출로직: `Paint 사양 (상도)-Model명`, `Finish coat model`, `Top coat model` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: 최종 색상(PST_COLOR)과 분리 추출.
+
+# PST_COLOR 페인트사양_상도_색상 (PaintSpecificationFinishColor)
+- 카테고리: 기계
+- 항목명: 페인트사양_상도_색상 (PaintSpecificationFinishColor)
+- 항목에 대한 정의(설명): 상도(최종 도장) 색상
+- 문서상에서 추출로직: `Paint 사양 (상도)-색상`, `Finish color`, `Top coat color`, `RAL` 라벨/문장을 탐색한다. RAL code와 색상명을 함께 추출 가능.
+- 기타조건 및 제약사항: 상도 최종 색상은 실제 외관 색상일 가능성이 높으므로 하도/중도 색상과 혼동 금지.
+
+# PST_THICKNESS 페인트사양_상도_두께 (PaintSpecificationFinishThickness)
+- 카테고리: 기계
+- 항목명: 페인트사양_상도_두께 (PaintSpecificationFinishThickness)
+- 항목에 대한 정의(설명): 상도 도막두께(DFT/μm)
+- 문서상에서 추출로직: `Paint 사양 (상도)-두께`, `Finish thickness`, `DFT`, `μm` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: 총도막두께(TOTDFT)와 중복 계산 추정 금지.
+
+# PST_COAT 페인트사양_상도_도장횟수 (PaintSpecificationFinishCoatCount)
+- 카테고리: 기계
+- 항목명: 페인트사양_상도_도장횟수 (PaintSpecificationFinishCoatCount)
+- 항목에 대한 정의(설명): 상도 도장 횟수(Coat 수)
+- 문서상에서 추출로직: `Paint 사양 (상도)-Coat수`, `Finish coat count`, `No. of coats` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: 두께값과 혼동 금지.
+
+# TOTDFT 총_도막두께 (TotalDryFilmThickness)
+- 카테고리: 기계
+- 항목명: 총_도막두께 (TotalDryFilmThickness)
+- 항목에 대한 정의(설명): 전체 도장 시스템의 총 건조도막두께(Total DFT)
+- 문서상에서 추출로직: `_TOTAL DFT`, `Total DFT`, `Total dry film thickness`, `μm` 라벨/문장을 탐색한다. 페인트 사양표 하단 합계/총계 행을 우선 확인한다.
+- 기타조건 및 제약사항: 하도/중도/상도 두께 합산으로 임의 계산하지 않는다(문서 명시값 우선). 단위(μm/mils) raw 보존.
+
+# DM32 상_색상_U (PhaseColorU)
+- 카테고리: 기계
+- 항목명: 상_색상_U (PhaseColorU)
+- 항목에 대한 정의(설명): U상 식별 색상
+- 문서상에서 추출로직: `_상 Color (U)`, `Phase color U`, `U phase marking color` 라벨/문장을 탐색한다. 상식별/단자마킹 표에서 U행 값 우선.
+- 기타조건 및 제약사항: 케이블 코어 색상과 버스바 도색 규칙이 다를 수 있으므로 문맥(raw) 보존.
+
+# DM33 상_색상_V (PhaseColorV)
+- 카테고리: 기계
+- 항목명: 상_색상_V (PhaseColorV)
+- 항목에 대한 정의(설명): V상 식별 색상
+- 문서상에서 추출로직: `_상 Color (V)`, `Phase color V` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: U/W상과 혼동 금지. 색상코드(R/Y/B 등) raw 보존.
+
+# DM34 상_색상_W (PhaseColorW)
+- 카테고리: 기계
+- 항목명: 상_색상_W (PhaseColorW)
+- 항목에 대한 정의(설명): W상 식별 색상
+- 문서상에서 추출로직: `_상 Color (W)`, `Phase color W` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: U/V상과 혼동 금지.
+
+# DM35 상_색상_X (PhaseColorX)
+- 카테고리: 기계
+- 항목명: 상_색상_X (PhaseColorX)
+- 항목에 대한 정의(설명): X상 식별 색상(6상/복권선 표기 등 확장 상 표기에서 사용 가능)
+- 문서상에서 추출로직: `_상 Color (X)`, `Phase color X` 라벨/문장을 탐색한다. 다상/특수 권선 식별표를 확인한다.
+- 기타조건 및 제약사항: 일반 3상 문서에서는 미기재 가능(NOT_FOUND). X/Y/Z가 권선단 식별인지 상식별인지 raw 문맥 보존.
+
+# DM36 상_색상_Y (PhaseColorY)
+- 카테고리: 기계
+- 항목명: 상_색상_Y (PhaseColorY)
+- 항목에 대한 정의(설명): Y상 식별 색상(확장 상 표기)
+- 문서상에서 추출로직: `_상 Color (Y)`, `Phase color Y` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: 일반 3상 문서에서는 미기재 가능. X/Z/N 항목과 구분 저장.
+
+# DM37 상_색상_Z (PhaseColorZ)
+- 카테고리: 기계
+- 항목명: 상_색상_Z (PhaseColorZ)
+- 항목에 대한 정의(설명): Z상 식별 색상(확장 상 표기)
+- 문서상에서 추출로직: `_상 Color (Z)`, `Phase color Z` 라벨/문장을 탐색한다.
+- 기타조건 및 제약사항: 일반 3상 문서에서는 미기재 가능. X/Y/Z 묶음으로 검토.
+
+# DM38 상_색상_N (PhaseColorN)
+- 카테고리: 기계
+- 항목명: 상_색상_N (PhaseColorN)
+- 항목에 대한 정의(설명): 중성선(N) 식별 색상
+- 문서상에서 추출로직: `_상 Color (N)`, `Neutral color`, `N phase color` 라벨/문장을 탐색한다. 단자/배선 식별 표에서 N 행 값을 우선 추출한다.
+- 기타조건 및 제약사항: 선식이 중성선 없는 구성(예: 3P3W)이면 NOT_FOUND 가능. PE(접지) 색상과 혼동 금지.

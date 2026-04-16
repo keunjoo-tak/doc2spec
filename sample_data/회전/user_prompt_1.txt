@@ -1,0 +1,62 @@
+첨부된 PDF 문서를 분석하여 문서 내 포함된 “서로 다른 장비 사양 타입” 목록을 식별해 주세요.
+
+[작업 목표]
+- 문서 내 고유 사양 타입의 개수와 목록 식별
+- 각 타입에 대해 type_label, description 생성
+- 가능하면 equipment_family(전동기/발전기/교류발전기 구분)와 구분근거도 함께 제시
+
+[타입(type) 판정 기준]
+아래 중 하나 이상이 실질적으로 다르면 별도 타입으로 봅니다.
+- 정격 출력(kW/kVA/HP)
+- 전압
+- 주파수
+- 극수(Pole)
+- RPM
+- 모델명 / Tag No. / Item No.
+- 적용 용도(예: Main, Standby, Aux 등)
+
+단, 같은 타입이 여러 페이지에 반복 표기된 경우(요약표/상세표/도면/부속문서)는 하나로 통합하세요.
+
+[주의사항]
+- 문서에 없는 내용은 절대 만들지 마세요.
+- 표가 다열 구조인 경우, 각 열이 서로 다른 타입일 수 있으니 반드시 분리해서 검토하세요.
+- 하나의 타입만 존재하면 배열에 1개만 반환하세요.
+- 확실하지 않은 경우 notes에 불확실성 근거를 명시하세요.
+
+[출력 스키마]
+아래 JSON 스키마를 엄격히 준수하여, JSON만 출력하세요.
+
+{
+  "document_summary": {
+    "detected_type_count": 0,
+    "language_hint": "ko/en/etc",
+    "notes": ""
+  },
+  "types": [
+    {
+      "type_id": "T1",
+      "type_label": "",
+      "description": "",
+      "equipment_family": "motor",
+      "disambiguators": {
+        "rated_output": "",
+        "rated_output_unit": "",
+        "voltage": "",
+        "voltage_unit": "",
+        "frequency": "",
+        "frequency_unit": "",
+        "pole": "",
+        "rpm": "",
+        "model_or_tag": "",
+        "application": ""
+      },
+      "evidence": {
+        "page_numbers": [1],
+        "snippets": [
+          ""
+        ]
+      },
+      "notes": ""
+    }
+  ]
+}

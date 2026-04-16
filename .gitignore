@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+.env
+dist/
+build/
+*.pyc
+logs/
+runtime/
+output.log
+=4.57.1
+src/doc2spec.egg-info/
